@@ -29,11 +29,45 @@ public final class LoopHeadPrecisionInjector {
 
   private final LogManager logger;
   private final PredicateAbstractionManager predAbsManager;
+  private final Set<Integer> loopHeadAllowlist;
 
   public LoopHeadPrecisionInjector(
       LogManager logger, PredicateAbstractionManager predAbsManager) {
     this.logger = logger;
     this.predAbsManager = predAbsManager;
+    loopHeadAllowlist =
+        parseLoopHeadAllowlist(System.getenv("VGUIDE_EXPERIMENT_LOOP_HEAD_ALLOWLIST"));
+    if (!loopHeadAllowlist.isEmpty()) {
+      logger.log(Level.INFO, "VGuide experimental loop-head allowlist: ", loopHeadAllowlist);
+    }
+  }
+
+  static Set<Integer> parseLoopHeadAllowlist(String value) {
+    if (value == null || value.isBlank()) {
+      return Set.of();
+    }
+    Set<Integer> result = new LinkedHashSet<>();
+    for (String part : value.split(",", -1)) {
+      String node = part.trim();
+      if (node.startsWith("N")) {
+        node = node.substring(1);
+      }
+      try {
+        int nodeNumber = Integer.parseInt(node);
+        if (nodeNumber <= 0) {
+          throw new NumberFormatException();
+        }
+        result.add(nodeNumber);
+      } catch (NumberFormatException e) {
+        throw new IllegalArgumentException("Invalid VGuide loop-head allowlist: " + value, e);
+      }
+    }
+    return Set.copyOf(result);
+  }
+
+  static boolean allowsLoopHead(
+      Set<Integer> allowlist, org.sosy_lab.cpachecker.cfa.model.CFANode node) {
+    return allowlist.isEmpty() || allowlist.contains(node.getNodeNumber());
   }
 
   public PredicatePrecision mergePreCegarInto(
@@ -45,6 +79,9 @@ public final class LoopHeadPrecisionInjector {
         new ArrayList<>();
     Set<String> seen = new LinkedHashSet<>();
     for (ValidatedPredicate vp : preds) {
+      if (!allowsLoopHead(loopHeadAllowlist, vp.loopHeadNode())) {
+        continue;
+      }
       String key = vp.loopHeadNode().getNodeNumber() + ":" + vp.formula().hashCode();
       if (!seen.add(key)) {
         continue;
@@ -86,6 +123,9 @@ public final class LoopHeadPrecisionInjector {
       if (vp.classification() != ValidatedPredicate.Classification.PRECISION_ONLY) {
         continue;
       }
+      if (!allowsLoopHead(loopHeadAllowlist, vp.loopHeadNode())) {
+        continue;
+      }
       String key = vp.loopHeadNode().getNodeNumber() + ":" + vp.formula().hashCode();
       if (!seen.add(key)) {
         continue;
@@ -118,6 +158,9 @@ public final class LoopHeadPrecisionInjector {
     List<Map.Entry<org.sosy_lab.cpachecker.cfa.model.CFANode, AbstractionPredicate>> entries =
         new ArrayList<>();
     for (LoopHeadInfo head : loopHeads) {
+      if (!allowsLoopHead(loopHeadAllowlist, head.node())) {
+        continue;
+      }
       for (String text : predicateTexts) {
         BooleanFormula f = VocabularyGuide.parsePredicate(text, fmgr, Set.of());
         if (f == null) {
