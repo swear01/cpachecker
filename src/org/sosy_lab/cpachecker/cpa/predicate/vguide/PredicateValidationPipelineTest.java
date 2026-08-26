@@ -309,6 +309,23 @@ public class PredicateValidationPipelineTest extends SolverViewBasedTest0 {
   }
 
   @Test
+  public void hexadecimalBitvectorLiteralAcceptedAsConstant() {
+    makeHeads();
+    BooleanFormula block = parse("(= x (_ bv1 32))", ENCODED_F1_X);
+    PredicateValidationPipeline pipeline =
+        new PredicateValidationPipeline(LOGGER, solver, mgrv, false);
+
+    var outcome =
+        pipeline.validateCandidates(
+            pack(ENCODED_F1_X, block),
+            ImmutableList.of(candidate(headA.label(), "(bvslt x #x00000064)")),
+            trace(headA.node()));
+
+    assertThat(outcome.validation().validated()).hasSize(1);
+    assertThat(outcome.rejections()).isEmpty();
+  }
+
+  @Test
   public void overSpecificFlaggedWhenVariableAbsentFromHeadBlock() {
     makeHeads();
     // y is on the trace (encoded vocabulary) but absent from the head block formula.
