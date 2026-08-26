@@ -30,6 +30,10 @@
   deleted `.settings/org.eclipse.jdt.core.prefs`, but `build-project-ecj` still requires that tracked
   compiler configuration and fails before ECJ runs. Do not restore it in unrelated feature PRs or
   silently skip ECJ; run the documented component gates and report this baseline limitation.
+- **Parse formal P-core load samples structurally, not by fixed `mpstat` text columns.** Hosts may
+  render 12-hour timestamps with a separate `AM`/`PM` field, shifting the `CPU` column and making
+  an `awk` parser silently inspect no cores. Use `mpstat -o JSON`, require all eight P-core rows,
+  and test `.idle >= 50` by field name; keep the independent PSR/process gate.
 - **Scoped verification baseline (2026-08-25, `origin/main@0ddfec079f`).** A repo-wide failure
   that is already present on the canonical base does not block a research-scoped change when the
   exact baseline is recorded and the diff adds no finding; any new failing class, native crash,
