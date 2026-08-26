@@ -322,6 +322,8 @@ public class PredicateValidationPipelineTest extends SolverViewBasedTest0 {
             trace(headA.node()));
 
     assertThat(outcome.validation().validated()).hasSize(1);
+    assertThat(outcome.validation().validated().get(0).formula())
+        .isEqualTo(parse("(bvslt x (_ bv100 32))", ENCODED_F1_X));
     assertThat(outcome.rejections()).isEmpty();
   }
 
