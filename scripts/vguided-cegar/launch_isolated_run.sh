@@ -31,7 +31,7 @@ if [[ ! -f classes/org/sosy_lab/cpachecker/cpa/predicate/vguide/PredicateProposa
   echo "building $WORKTREE"
   rm -rf classes
   BUILD_LOG="$(mktemp /tmp/vguide-build-XXXXXX.log)"
-  JAVA_HOME="${JAVA_HOME:-$HOME/jdk21}" PATH="$JAVA_HOME/bin:$PATH" ant build >"$BUILD_LOG" 2>&1 \
+  JAVA_HOME="${JAVA_HOME:-/usr/lib/jvm/java-21-openjdk-amd64}" PATH="$JAVA_HOME/bin:$PATH" ant build >"$BUILD_LOG" 2>&1 \
     || { echo "build failed; see $BUILD_LOG" >&2; exit 1; }
   rm -f "$BUILD_LOG"
 fi
